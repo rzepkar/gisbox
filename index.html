@@ -145,7 +145,6 @@ const PH = 4;            // Plattenstärke in m (überhöht wie im Modellbau)
 const SIDE = 600;        // Kantenlänge der Modellplatte in m
 const R = 6378137, D = Math.PI / 180;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const NOMINATIM = 'https://nominatim.openstreetmap.org';
 const PRESETS = [
   ['Frankfurt Altstadt', 8.6835, 50.1103], ['Barcelona Eixample', 2.1640, 41.3920],
@@ -350,40 +349,29 @@ function setMode(m){
 }
 
 /* ---------- Modellplatte ---------- */
-async function overpass(q){
-  let last;
-  for (const u of OVERPASS){
-    try {
-      const r = await fetch(u, {method: 'POST', body: 'data=' + encodeURIComponent(q), headers: {'Content-Type': 'application/x-www-form-urlencoded'}});
-      if (r.ok) return await r.json();
-      last = new Error('HTTP ' + r.status);
-    } catch (e){last = e;}
-  }
-  throw last;
-}
-function parseOSM(js, o){
-  const out = [], half = SIDE / 2, seen = new Set();
-  const push = (geom, tags, id) => {
-    if (!geom || geom.length < 4) return;
-    const f = geom[0], l = geom[geom.length - 1];
-    if (f.lat !== l.lat || f.lon !== l.lon) return;
-    const ring = geom.map(g => toLocal(g.lon, g.lat, o)), c = centroid(ring);
-    if (Math.abs(c[0]) > half || Math.abs(c[1]) > half) return;
-    const key = id + ':' + c[0].toFixed(1); if (seen.has(key)) return; seen.add(key);
-    out.push({ring, id, type: tags.building || 'yes', ...heightOf(tags)});
-  };
-  for (const e of js.elements || []){
-    if (e.type === 'way') push(e.geometry, e.tags || {}, 'way/' + e.id);
-    else if (e.type === 'relation') for (const m of e.members || []) if (m.role === 'outer' && m.geometry) push(m.geometry, e.tags || {}, 'relation/' + e.id);
+// Gebäude kommen aus den Vektorkacheln der Basiskarte. Es gibt keine Abfrage an fremde Server mehr.
+const waitIdle = () => new Promise(res => {
+  if (map.loaded() && !map.isMoving()) res(); else map.once('idle', res);
+});
+function tileBuildings(o){
+  const half = SIDE / 2, seen = new Set(), out = [];
+  for (const f of map.querySourceFeatures('omt', {sourceLayer: 'building'})){
+    const g = f.geometry;
+    if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) continue;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+    const rh = Number(f.properties.render_height);
+    for (const rings of polys){
+      const ring = rings[0].map(([lon, lat]) => toLocal(lon, lat, o));
+      if (ring.length < 4) continue;
+      const c = centroid(ring);
+      if (Math.abs(c[0]) > half || Math.abs(c[1]) > half) continue;
+      const key = c[0].toFixed(1) + ':' + c[1].toFixed(1) + ':' + polyArea(ring).toFixed(0);
+      if (seen.has(key)) continue; seen.add(key);
+      const hasH = rh > 0, h = hasH ? Math.min(rh, 600) : 9;
+      out.push({ring, id: '', type: f.properties.class || 'building', h, src: hasH ? 'height' : 'est', lv: Math.max(1, Math.round(h / 3.2))});
+    }
   }
   return out;
-}
-async function fetchPlate(lon, lat){
-  const o = {lon, lat}, h = SIDE / 2 + 30;
-  const [w, s] = toLL(-h, -h, o), [e, n] = toLL(h, h, o);
-  const bb = `${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)}`;
-  const q = `[out:json][timeout:90];(way["building"]["building"!="no"](${bb});relation["building"]["type"="multipolygon"](${bb}););out geom;`;
-  return {o, b: parseOSM(await overpass(q), o)};
 }
 async function placeName(lon, lat){
   try {
@@ -392,20 +380,23 @@ async function placeName(lon, lat){
     return a.suburb || a.city_district || a.quarter || a.city || a.town || a.village || (j.display_name || 'Ort').split(',')[0];
   } catch {return 'Ort';}
 }
-async function loadPlate(lon, lat, name, fetched){
+async function loadPlate(lon, lat, name){
   if (S.busy) return;
-  S.busy = true; syncUI(); toast('Lade Gebäude aus OpenStreetMap …', true);
+  S.busy = true; syncUI(); toast('Lade Gebäude aus der Basiskarte …', true);
   try {
-    const [p, nm] = await Promise.all([fetched || fetchPlate(lon, lat), name ? Promise.resolve(name) : placeName(lon, lat)]);
-    S.plate = {...p, name: nm}; S.undo = []; S.cmp = null;
+    await waitIdle();
+    const o = {lon, lat}, b = tileBuildings(o);
+    const nm = name || await placeName(lon, lat);
+    S.plate = {o, b, name: nm}; S.undo = []; S.cmp = null;
     map.getSource('cutline').setData(EMPTY);
-    const sq = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([x, y]) => toLL(x * SIDE / 2, y * SIDE / 2, p.o));
+    const sq = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([x, y]) => toLL(x * SIDE / 2, y * SIDE / 2, o));
     map.getSource('plate').setData(fc([poly(sq)]));
     setGrow(0); renderPlate(); grow();
-    untoast();
-    if (!p.b.length) toast('Hier sind in OSM keine Gebäude erfasst.', false, 4000);
+    if (!b.length) toast('In den geladenen Kacheln liegen keine Gebäude. Etwas näher heranzoomen und erneut laden.', false, 6000);
+    else if (S.clip) toast('Zielort geladen. „Einsetzen“ erneut wählen und klicken.', false, 4000);
+    else untoast();
   } catch (e){
-    console.error(e); toast('Overpass ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.', false, 6000);
+    console.error(e); toast('Gebäude konnten nicht geladen werden: ' + e.message, false, 6000);
   }
   S.busy = false; syncUI(); renderMetrics();
 }
@@ -432,10 +423,9 @@ function grow(){
 }
 function flyAndLoad(lon, lat, name){
   setMode('idle');
-  const pending = fetchPlate(lon, lat);
-  pending.catch(() => {});
+  // Listener zuerst registrieren: bei sofortiger Bewegung (reduzierte Bewegung) feuert moveend schon während flyTo
+  map.once('moveend', () => loadPlate(lon, lat, name));
   map.flyTo({center: [lon, lat], zoom: 16.1, pitch: 58, bearing: -28, duration: RM ? 0 : 5200, essential: true});
-  map.once('moveend', () => loadPlate(lon, lat, name, pending));
 }
 
 /* ---------- Sonne & Schatten ---------- */
@@ -529,9 +519,8 @@ async function placeAt(ll){
   if (S.plate){const p = toLocal(ll.lng, ll.lat, S.plate.o); inside = Math.abs(p[0]) < SIDE / 2 && Math.abs(p[1]) < SIDE / 2;}
   if (!inside){
     map.getSource('ghost').setData(EMPTY);
-    await loadPlate(ll.lng, ll.lat);
-    if (!S.plate) return;
-    await new Promise(r => setTimeout(r, RM ? 0 : 1700));
+    flyAndLoad(ll.lng, ll.lat);
+    return;
   }
   const o = S.plate.o, t = toLocal(ll.lng, ll.lat, o), th = S.rot * D;
   const pr = S.clip.poly.map(p => xf(p, th, t));
