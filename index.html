@@ -1,88 +1,92 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stadtgewebe-Labor</title>
+<title>citymorpho</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
 <style>
-/* VOICE  präzise, ruhig, wie ein Modellbauraum am Abend
-   IDEA   Architekturmodell: weiße Pappe auf grauer Platte, dunkle Stadt drumherum
-   PICTURE die Karte selbst, Modellplatte im Licht, Implantat in Signalorange
-   COLOUR fast schwarz / Pappweiß / Signalorange #ff5a1f
-   TYPE   Archivo extra-breit für Titel, Inter für Text */
-:root{--bg:#0d0e10;--panel:rgba(17,18,21,.8);--line:rgba(255,255,255,.09);--ink:#ecebe7;--mute:#8e919a;--acc:#ff5a1f;--paper:#f3f1ec}
+/* VOICE   calm and precise, like a model workshop after hours
+   IDEA    architectural model: card buildings, street ribbons and ball trees on a grey board
+   PICTURE the map itself; the board under soft light, the implant in muted steel blue
+   COLOUR  near-black / board white / steel blue #7c9cc4
+   TYPE    Jost (Futura lineage) for titles, IBM Plex Sans for text, Plex Mono for figures */
+:root{--bg:#0d0e10;--panel:rgba(17,18,21,.82);--line:rgba(255,255,255,.09);--ink:#e9e8e4;--mute:#8d9099;--acc:#7c9cc4;--acc2:#a9bdd6;--paper:#efede8}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden}
 #map{position:fixed;inset:0}
-.panel,.metrics{background:var(--panel);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-.panel{position:fixed;top:16px;left:16px;width:344px;max-height:calc(100% - 32px);overflow:auto;padding:20px 20px 14px;z-index:2}
-h1{font-family:Archivo,sans-serif;font-stretch:125%;font-weight:800;font-size:25px;line-height:1.02;margin:0 0 6px;letter-spacing:-.01em}
-h1 i{font-style:normal;color:var(--acc)}
-.sub{color:var(--mute);margin:0 0 14px;font-size:13px}
-b{font-weight:600}
+.panel,.metrics{background:var(--panel);backdrop-filter:blur(18px) saturate(1.15);-webkit-backdrop-filter:blur(18px) saturate(1.15);border:1px solid var(--line);border-radius:4px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.panel{position:fixed;top:16px;left:16px;width:340px;max-height:calc(100% - 32px);overflow:auto;padding:22px 20px 14px;z-index:2}
+h1{font-family:Jost,sans-serif;font-weight:400;font-size:30px;line-height:1;margin:0 0 8px;letter-spacing:.01em}
+h1 span{color:var(--acc)}
+.sub{color:var(--mute);margin:0 0 16px;font-size:13px}
+b{font-family:Jost,sans-serif;font-weight:500;font-size:15px;letter-spacing:.01em}
 p{margin:2px 0 8px;color:var(--mute);font-size:13px}
+.mono,output,.v,.hd{font-family:"IBM Plex Mono",monospace}
 .search{position:relative}
-input[type=search]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+input[type=search]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:3px;padding:9px 11px;outline:none}
 input[type=search]:focus{border-color:var(--acc)}
-#res{position:absolute;left:0;right:0;top:calc(100% + 4px);list-style:none;margin:0;padding:4px;background:#17181c;border:1px solid var(--line);border-radius:10px;z-index:5}
-#res li{padding:8px 10px;border-radius:7px;cursor:pointer;font-size:13px}
+#res{position:absolute;left:0;right:0;top:calc(100% + 4px);list-style:none;margin:0;padding:4px;background:#17181c;border:1px solid var(--line);border-radius:3px;z-index:5}
+#res li{padding:8px 10px;border-radius:2px;cursor:pointer;font-size:13px}
 #res li:hover,#res li:focus{background:rgba(255,255,255,.07);outline:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
-.chips button{min-height:30px;padding:4px 10px;font-size:12px;border-radius:99px}
+.chips button{min-height:30px;padding:4px 10px;font-size:12px}
 .step{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:13px 0;border-top:1px solid var(--line)}
-.num{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--mute);margin-top:1px}
-.step.on .num{background:var(--acc);border-color:var(--acc);color:#1a0800;font-weight:600}
+.num{width:22px;height:22px;border:1px solid var(--line);display:grid;place-items:center;font:12px "IBM Plex Mono",monospace;color:var(--mute);margin-top:1px}
+.step.on .num{background:var(--acc);border-color:var(--acc);color:#0d1420}
 .step.done .num{background:var(--paper);border-color:var(--paper);color:#111}
-button{font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:9px;padding:8px 13px;cursor:pointer;min-height:38px;transition:background .15s,border-color .15s}
-button:hover:not(:disabled){background:rgba(255,255,255,.11)}
+button{font:inherit;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:3px;padding:8px 13px;cursor:pointer;min-height:38px;transition:background .15s,border-color .15s}
+button:hover:not(:disabled){background:rgba(255,255,255,.1)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-button.pri{background:var(--acc);border-color:var(--acc);color:#1a0800;font-weight:600}
-button.pri:hover:not(:disabled){background:#ff7340}
-button.active{border-color:var(--acc);color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#0d1420;font-weight:500}
+button.pri:hover:not(:disabled){background:#92afd2}
+button.active{border-color:var(--acc);color:var(--acc2)}
 button:disabled{opacity:.35;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 label{display:block;font-size:12px;color:var(--mute);margin-top:10px}
-label output{float:right;color:var(--ink);font-variant-numeric:tabular-nums}
+label output{float:right;color:var(--ink);font-size:12px}
 input[type=range]{width:100%;accent-color:var(--acc);margin:6px 0 0}
 .sun{padding:13px 0;border-top:1px solid var(--line)}
-.sun span{color:var(--mute);font-size:12px;float:right}
+.sun span{color:var(--mute);font:12px "IBM Plex Mono",monospace;float:right;margin-top:2px}
+.layers{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mute)}
+.layers label{display:flex;gap:6px;align-items:center;margin:0;font-size:13px;cursor:pointer}
+.layers input{accent-color:var(--acc);width:16px;height:16px}
 footer{padding-top:12px;border-top:1px solid var(--line)}
 .fine{font-size:12px;margin-top:10px;line-height:1.45}
-.hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(17,18,21,.85);border:1px solid var(--line);border-radius:99px;padding:8px 16px;font-size:13px;color:var(--ink);white-space:nowrap;z-index:2;pointer-events:none;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis}
-.hint kbd{font:600 11px Inter;border:1px solid var(--line);border-radius:4px;padding:1px 5px;margin:0 2px;color:var(--acc)}
-.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--paper);color:#111;border-radius:99px;padding:8px 16px;font-size:13px;font-weight:500;z-index:3;display:flex;gap:10px;align-items:center}
-.toast .spin{width:12px;height:12px;border:2px solid #111;border-right-color:transparent;border-radius:50%;animation:sp 0.8s linear infinite}
+.hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(17,18,21,.88);border:1px solid var(--line);border-radius:3px;padding:7px 14px;font-size:13px;color:var(--ink);white-space:nowrap;z-index:2;pointer-events:none;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis}
+.hint kbd{font:500 11px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:2px;padding:1px 5px;margin:0 2px;color:var(--acc2)}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--paper);color:#111;border-radius:3px;padding:8px 16px;font-size:13px;font-weight:500;z-index:3;display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px)}
+.toast .spin{width:12px;height:12px;flex:none;border:2px solid #111;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-.metrics{position:fixed;right:16px;bottom:16px;width:330px;padding:16px 18px;z-index:2;max-height:calc(100% - 120px);overflow:auto}
-.metrics h2{font-family:Archivo,sans-serif;font-stretch:112%;font-size:15px;font-weight:700;margin:0 0 2px}
-.metrics h2 em{font-style:normal;color:var(--acc)}
+.metrics{position:fixed;right:16px;bottom:16px;width:340px;padding:16px 18px;z-index:2;max-height:calc(100% - 120px);overflow:auto}
+.metrics h2{font-family:Jost,sans-serif;font-size:17px;font-weight:400;margin:0 0 2px}
+.metrics h2 em{font-style:normal;color:var(--acc2)}
 .metrics .card+.card{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .m{display:grid;grid-template-columns:1fr auto auto;gap:2px 12px;align-items:center;font-size:13px;margin-top:8px}
 .m .l{color:var(--mute)}
-.m .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.m .v.a{color:var(--acc)}
+.m .v{text-align:right;font-size:12px;white-space:nowrap}
+.m .v.a{color:var(--acc2)}
 .m .hd{font-size:11px;color:var(--mute);text-align:right}
-.bar{grid-column:1/-1;height:3px;background:rgba(255,255,255,.06);border-radius:2px;position:relative;margin-bottom:4px}
-.bar i,.bar s{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--paper);opacity:.55}
-.bar s{background:var(--acc);opacity:1;top:auto;height:3px}
-.maplibregl-ctrl-group{background:rgba(17,18,21,.85)!important;border:1px solid var(--line)}
+.bar{grid-column:1/-1;height:2px;background:rgba(255,255,255,.06);position:relative;margin-bottom:5px}
+.bar i,.bar s{position:absolute;left:0;top:0;bottom:0;background:var(--paper);opacity:.5}
+.bar s{background:var(--acc);opacity:1}
+.maplibregl-ctrl-group{background:rgba(17,18,21,.85)!important;border:1px solid var(--line);border-radius:3px!important}
 .maplibregl-ctrl-group button{min-height:0;border-radius:0}
 .maplibregl-ctrl-group button+button{border-top:1px solid var(--line)!important}
 .maplibregl-ctrl-icon{filter:invert(1) brightness(.85)}
 .maplibregl-ctrl-attrib{background:rgba(13,14,16,.7)!important;color:var(--mute)}
 .maplibregl-ctrl-attrib a{color:#b9bcc4}
 .maplibregl-ctrl-attrib-button{filter:invert(1)}
-.maplibregl-popup-content{background:#17181c;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.maplibregl-popup-content{background:#17181c;color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:10px 12px;font-size:13px}
 .maplibregl-popup-tip{border-top-color:#17181c!important;border-bottom-color:#17181c!important}
 .maplibregl-popup-close-button{color:var(--mute);min-height:0;border:0;background:none}
 @media(max-width:720px){
- .panel{top:auto;bottom:0;left:0;right:0;width:auto;max-height:44vh;border-radius:16px 16px 0 0;padding:16px}
- h1{font-size:21px}
+ .panel{top:auto;bottom:0;left:0;right:0;width:auto;max-height:44vh;padding:16px}
+ h1{font-size:25px}
  .metrics{top:12px;right:12px;bottom:auto;width:min(300px,calc(100% - 24px));max-height:38vh}
  .hint{bottom:calc(44vh + 10px);font-size:12px}
 }
@@ -92,46 +96,51 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <body>
 <div id="map"></div>
 
-<aside class="panel" aria-label="Werkzeuge">
-  <h1>Stadtgewebe<i>-</i>Labor</h1>
-  <p class="sub">Stadtstrukturen ausschneiden und maßstabsgetreu an einem anderen Ort einsetzen.</p>
+<aside class="panel" aria-label="Tools">
+  <h1>city<span>morpho</span></h1>
+  <p class="sub">Cut urban fabric from one city and set it into another, true to scale.</p>
   <div class="search">
-    <input id="q" type="search" placeholder="Ort suchen …" autocomplete="off" aria-label="Ort suchen">
+    <input id="q" type="search" placeholder="Search a place …" autocomplete="off" aria-label="Search a place">
     <ul id="res" hidden></ul>
   </div>
   <div class="chips" id="chips"></div>
 
   <section class="step on" id="s1"><span class="num">1</span><div>
-    <b>Modell laden</b>
-    <p id="plateInfo">Eine Modellplatte von 600 × 600 m mit allen OSM-Gebäuden.</p>
-    <button id="bLoad">Modell hier laden</button>
+    <b>Load model</b>
+    <p id="plateInfo">A 600 × 600 m model board with buildings, streets and trees.</p>
+    <button id="bLoad">Load model here</button>
   </div></section>
 
   <section class="step" id="s2"><span class="num">2</span><div>
-    <b>Ausschneiden</b>
-    <p id="cutInfo">Gewebe auf der Platte mit dem Lasso umranden.</p>
+    <b>Cut</b>
+    <p id="cutInfo">Draw a lasso around the fabric on the board.</p>
     <button id="bCut" disabled>Lasso</button>
   </div></section>
 
   <section class="step" id="s3"><span class="num">3</span><div>
-    <b>Einsetzen</b>
-    <p>Zum Zielort fliegen und das Gewebe absetzen.</p>
-    <div class="row"><button id="bPlace" class="pri" disabled>Einsetzen</button><button id="bUndo" disabled>Rückgängig</button></div>
-    <label for="rot">Drehung <output id="rotV">0°</output></label>
+    <b>Place</b>
+    <p>Fly to the target site and set the fabric down.</p>
+    <div class="row"><button id="bPlace" class="pri" disabled>Place</button><button id="bUndo" disabled>Undo</button></div>
+    <label for="rot">Rotation <output id="rotV">0°</output></label>
     <input type="range" id="rot" min="-180" max="180" step="1" value="0">
   </div></section>
 
   <section class="sun">
-    <b>Sonne</b> <span id="sunInfo"></span>
-    <label for="day">Datum <output id="dayV"></output></label>
+    <b>Sun</b> <span id="sunInfo"></span>
+    <label for="day">Date <output id="dayV"></output></label>
     <input type="range" id="day" min="1" max="365" value="172">
-    <label for="hour">Uhrzeit (wahre Ortszeit) <output id="hourV"></output></label>
+    <label for="hour">Solar time <output id="hourV"></output></label>
     <input type="range" id="hour" min="4" max="22" step="0.25" value="16.5">
+    <div class="layers">
+      <label><input type="checkbox" id="lStreets" checked> Streets</label>
+      <label><input type="checkbox" id="lTrees" checked> Trees</label>
+      <label><input type="checkbox" id="lShadows" checked> Shadows</label>
+    </div>
   </section>
 
   <footer>
-    <div class="row"><button id="bPng">Bild speichern</button><button id="bGeo">GeoJSON exportieren</button></div>
-    <p class="fine">Höhen aus <code>height</code> oder <code>building:levels</code>, sonst nach Gebäudetyp geschätzt. Die Übertragung läuft über ein lokales metrisches System und ist daher in jeder Breitenlage maßstabstreu.</p>
+    <div class="row"><button id="bPng">Save image</button><button id="bGeo">Export GeoJSON</button></div>
+    <p class="fine">Heights from <span class="mono">render_height</span> in the OpenMapTiles data, otherwise estimated. Trees are placed in parks, gardens and woods, as the tiles hold no single trees. Transfer runs through a local metric frame, so the fabric stays true to scale at any latitude.</p>
   </footer>
 </aside>
 
@@ -141,26 +150,30 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 
 <script>
 {
-const PH = 4;            // Plattenstärke in m (überhöht wie im Modellbau)
-const SIDE = 600;        // Kantenlänge der Modellplatte in m
+const PH = 4;            // board thickness in m (exaggerated, as in model making)
+const SIDE = 600;        // board edge length in m
 const R = 6378137, D = Math.PI / 180;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NOMINATIM = 'https://nominatim.openstreetmap.org';
+const LOC = 'en-GB';
 const PRESETS = [
-  ['Frankfurt Altstadt', 8.6835, 50.1103], ['Barcelona Eixample', 2.1640, 41.3920],
-  ['Paris Marais', 2.3590, 48.8585], ['Rom Centro storico', 12.4735, 41.8990],
+  ['Frankfurt Old Town', 8.6835, 50.1103], ['Barcelona Eixample', 2.1640, 41.3920],
+  ['Paris Marais', 2.3590, 48.8585], ['Rome Centro Storico', 12.4735, 41.8990],
   ['Manhattan Midtown', -73.9840, 40.7549], ['Tunis Medina', 10.1705, 36.7985],
-  ['Tokio Shibuya', 139.7005, 35.6595]
+  ['Tokyo Shibuya', 139.7005, 35.6595]
 ];
-const DEF = {house:7,detached:7,semidetached_house:7,terrace:8,bungalow:4,garage:3,garages:3,shed:3,carport:3,roof:4,hut:3,cabin:3,kiosk:3,
-  industrial:9,warehouse:9,retail:7,supermarket:7,church:20,cathedral:30,chapel:8,apartments:16,residential:13,commercial:16,office:18,
-  hotel:20,school:11,university:14,hospital:18,train_station:12,civic:12,public:12};
+// street widths in m by OpenMapTiles class
+const SW = {motorway: 20, trunk: 16, primary: 14, secondary: 12, tertiary: 10, minor: 8, service: 5, track: 3.5, path: 2.2, rail: 3, transit: 3, raceway: 8, busway: 7};
+// tree spacing in m by landcover subclass
+const TREE_SP = {wood: 7, forest: 7, park: 12, garden: 13, cemetery: 12, village_green: 18, recreation_ground: 18};
+const COL = {board: '#d8d4cb', bld: '#f2f0eb', street: '#c4c0b7', green: '#c5ccbe', water: '#a3acb5', shadow: '#a19d94',
+  crown: '#d6dcd0', trunk: '#a9ada4', acc: '#7c9cc4', accLight: '#b2c4da', accStreet: '#b4c1d1', cut: '#c3cfdd'};
 
 const $ = s => document.querySelector(s);
-const nf = (v, d = 0) => v.toLocaleString('de-DE', {minimumFractionDigits: d, maximumFractionDigits: d});
+const nf = (v, d = 0) => v.toLocaleString(LOC, {minimumFractionDigits: d, maximumFractionDigits: d});
 const S = {plate: null, clip: null, cmp: null, mode: 'idle', lasso: [], rot: 0, undo: [], mouse: null, grow: 1, busy: false};
 
-/* ---------- Geometrie (lokales metrisches System) ---------- */
+/* ---------- geometry in a local metric frame ---------- */
 const toLocal = (lon, lat, o) => [(lon - o.lon) * D * R * Math.cos(o.lat * D), (lat - o.lat) * D * R];
 const toLL = (x, y, o) => [o.lon + x / (D * R * Math.cos(o.lat * D)), o.lat + y / (D * R)];
 function polyArea(r){let a = 0; for (let i = 0; i < r.length - 1; i++) a += r[i][0] * r[i+1][1] - r[i+1][0] * r[i][1]; return Math.abs(a) / 2;}
@@ -201,8 +214,16 @@ function clipSq(pts, h){
 }
 const close = r => r.concat([r[0]]);
 const xf = (p, th, t) => {const c = Math.cos(th), s = Math.sin(th); return [p[0] * c - p[1] * s + t[0], p[0] * s + p[1] * c + t[1]];};
+const inBoard = (p, m = 0) => Math.abs(p[0]) <= SIDE / 2 + m && Math.abs(p[1]) <= SIDE / 2 + m;
+const hash = (x, y) => {const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s);};
+function circle(c, r, n = 8){const o = []; for (let i = 0; i < n; i++){const a = i / n * 2 * Math.PI + Math.PI / n; o.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]);} return close(o);}
+function ribbon(a, b, w){
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, hw = w / 2;
+  const ux = dx / L * hw, uy = dy / L * hw, nx = -uy, ny = ux;
+  return [[a[0] - ux + nx, a[1] - uy + ny], [b[0] + ux + nx, b[1] + uy + ny], [b[0] + ux - nx, b[1] + uy - ny], [a[0] - ux - nx, a[1] - uy - ny]];
+}
 
-/* ---------- Sonnenstand (nach SunCalc, V. Agafonkin) ---------- */
+/* ---------- sun position (after SunCalc, V. Agafonkin) ---------- */
 function sunPos(date, lat, lon){
   const d = date.valueOf() / 864e5 - 0.5 + 2440588 - 2451545;
   const M = D * (357.5291 + 0.98560028 * d);
@@ -216,40 +237,30 @@ function sunPos(date, lat, lon){
   return {alt, azN: ((az / D + 180) % 360 + 360) % 360};
 }
 
-/* ---------- Höhen aus OSM ---------- */
-function num(v){
-  if (v == null) return NaN;
-  const m = String(v).replace(',', '.').match(/-?\d+(\.\d+)?/); if (!m) return NaN;
-  let x = parseFloat(m[0]); if (/ft|'/.test(v)) x *= 0.3048; return x;
-}
-function heightOf(t){
-  const h = num(t.height), lv = num(t['building:levels']), rl = num(t['roof:levels']) || 0;
-  if (h > 0) return {h: Math.min(h, 600), src: 'height', lv: lv > 0 ? lv : Math.max(1, Math.round(h / 3.2))};
-  if (lv > 0) return {h: Math.min(lv * 3.2 + rl * 2.2, 600), src: 'levels', lv};
-  const d = DEF[t.building] ?? 9;
-  return {h: d, src: 'est', lv: Math.max(1, Math.round(d / 3.2))};
-}
-function metrics(bs, area){
-  let fp = 0, gf = 0, hs = 0, est = 0;
-  for (const b of bs){const a = polyArea(b.ring); fp += a; gf += a * b.lv; hs += b.h; if (b.src === 'est') est++;}
-  const n = bs.length;
-  return {n, area, grz: area ? fp / area : 0, gfz: area ? gf / area : 0, mfp: n ? fp / n : 0, mh: n ? hs / n : 0, est: n ? est / n : 0};
+/* ---------- metrics ---------- */
+function metrics(m, area){
+  let fp = 0, gf = 0, hs = 0, est = 0, sl = 0;
+  for (const b of m.b){const a = polyArea(b.ring); fp += a; gf += a * b.lv; hs += b.h; if (b.src === 'est') est++;}
+  for (const s of m.s) sl += Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
+  const n = m.b.length;
+  return {n, area, grz: area ? fp / area : 0, gfz: area ? gf / area : 0, mfp: n ? fp / n : 0, mh: n ? hs / n : 0,
+          est: n ? est / n : 0, trees: m.t.length, sl, ha: area / 1e4};
 }
 
-/* ---------- Karte ---------- */
+/* ---------- map ---------- */
 const style = {
   version: 8,
   projection: {type: 'globe'},
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-  sky: {'sky-color': '#0d0e10', 'horizon-color': '#1c1e24', 'fog-color': '#0d0e10', 'sky-horizon-blend': 0.6,
+  sky: {'sky-color': '#0d0e10', 'horizon-color': '#1b1e24', 'fog-color': '#0d0e10', 'sky-horizon-blend': 0.6,
         'horizon-fog-blend': 0.8, 'fog-ground-blend': 0.9, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 12, 0]},
-  light: {anchor: 'map', position: [1.15, 230, 50], color: '#fff3e4', intensity: 0.5},
+  light: {anchor: 'map', position: [1.15, 230, 50], color: '#fff6ec', intensity: 0.5},
   sources: {omt: {type: 'vector', url: 'https://tiles.openfreemap.org/planet'}},
   layers: [
     {id: 'bg', type: 'background', paint: {'background-color': '#0f1013'}},
     {id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', paint: {'fill-color': '#121614', 'fill-opacity': 0.8}},
     {id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: {'fill-color': '#131815'}},
-    {id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: {'fill-color': '#090c11'}},
+    {id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: {'fill-color': '#0a0d12'}},
     {id: 'roads', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['!=', ['get', 'class'], 'rail'],
      layout: {'line-cap': 'round', 'line-join': 'round'},
      paint: {'line-color': '#23262c', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'],
@@ -261,7 +272,7 @@ const style = {
      paint: {'fill-color': '#1b1d21', 'fill-outline-color': '#26292e'}},
     {id: 'places', type: 'symbol', source: 'omt', 'source-layer': 'place',
      filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'suburb', 'quarter', 'neighbourhood']]],
-     layout: {'text-field': ['coalesce', ['get', 'name:de'], ['get', 'name']], 'text-font': ['Noto Sans Regular'],
+     layout: {'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'],
               'text-size': ['match', ['get', 'class'], 'city', 15, 'town', 13, 11]},
      paint: {'text-color': '#7c808a', 'text-halo-color': '#0f1013', 'text-halo-width': 1.2}}
   ]
@@ -273,38 +284,45 @@ const map = new maplibregl.Map({
 });
 map.addControl(new maplibregl.NavigationControl({visualizePitch: true}), 'top-right');
 map.addControl(new maplibregl.AttributionControl({compact: true,
-  customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende · Suche: Nominatim'}), 'bottom-right');
+  customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Search: Nominatim'}), 'bottom-right');
 
 const EMPTY = {type: 'FeatureCollection', features: []};
 const fc = features => ({type: 'FeatureCollection', features});
 const poly = (ring, props = {}) => ({type: 'Feature', properties: props, geometry: {type: 'Polygon', coordinates: [ring]}});
+const grownH = (base, top, g) => [['+', PH, ['*', ['get', base], g]], ['+', PH, ['*', ['get', top], g]]];
 
 map.on('load', () => {
-  for (const id of ['plate', 'shadow', 'bld', 'ghost', 'lasso', 'cutline']) map.addSource(id, {type: 'geojson', data: EMPTY});
+  for (const id of ['plate', 'surf', 'shadow', 'bld', 'trees', 'ghost', 'lasso', 'cutline']) map.addSource(id, {type: 'geojson', data: EMPTY});
   map.addLayer({id: 'plate', type: 'fill-extrusion', source: 'plate',
-    paint: {'fill-extrusion-color': '#d6d2c9', 'fill-extrusion-height': PH, 'fill-extrusion-base': 0, 'fill-extrusion-vertical-gradient': true}});
+    paint: {'fill-extrusion-color': COL.board, 'fill-extrusion-height': PH, 'fill-extrusion-base': 0, 'fill-extrusion-vertical-gradient': true}});
+  map.addLayer({id: 'surf', type: 'fill-extrusion', source: 'surf',
+    paint: {'fill-extrusion-color': ['match', ['get', 'kind'], 'water', COL.water, 'green', COL.green, 'street-implant', COL.accStreet, COL.street],
+            'fill-extrusion-height': ['+', PH, ['get', 'dz']], 'fill-extrusion-base': PH}});
   map.addLayer({id: 'shadow', type: 'fill-extrusion', source: 'shadow',
-    paint: {'fill-extrusion-color': '#9d998f', 'fill-extrusion-height': PH + 0.12, 'fill-extrusion-base': PH, 'fill-extrusion-opacity': 1}});
+    paint: {'fill-extrusion-color': COL.shadow, 'fill-extrusion-height': PH + 0.12, 'fill-extrusion-base': PH, 'fill-extrusion-opacity': 1}});
   map.addLayer({id: 'bld', type: 'fill-extrusion', source: 'bld',
-    paint: {'fill-extrusion-color': ['match', ['get', 'kind'], 'implant', '#ff5a1f', 'cut', '#f2b49b', '#f4f2ed'],
-            'fill-extrusion-height': ['+', PH, ['get', 'h']], 'fill-extrusion-base': PH, 'fill-extrusion-vertical-gradient': true}});
+    paint: {'fill-extrusion-color': ['match', ['get', 'kind'], 'implant', COL.acc, 'cut', COL.cut, COL.bld],
+            'fill-extrusion-height': ['+', PH, ['get', 'top']], 'fill-extrusion-base': PH, 'fill-extrusion-vertical-gradient': true}});
+  map.addLayer({id: 'trees', type: 'fill-extrusion', source: 'trees',
+    paint: {'fill-extrusion-color': ['case', ['==', ['get', 'part'], 'trunk'], COL.trunk, ['==', ['get', 'kind'], 'implant'], COL.accLight, COL.crown],
+            'fill-extrusion-height': ['+', PH, ['get', 'top']], 'fill-extrusion-base': ['+', PH, ['get', 'base']], 'fill-extrusion-vertical-gradient': true}});
   map.addLayer({id: 'ghost', type: 'fill-extrusion', source: 'ghost',
-    paint: {'fill-extrusion-color': '#ff5a1f', 'fill-extrusion-opacity': 0.55,
-            'fill-extrusion-height': ['+', ['get', 'b'], ['get', 'h']], 'fill-extrusion-base': ['get', 'b']}});
-  map.addLayer({id: 'cutline', type: 'line', source: 'cutline', paint: {'line-color': '#ff5a1f', 'line-width': 1.5, 'line-dasharray': [3, 2]}});
-  map.addLayer({id: 'lasso-fill', type: 'fill', source: 'lasso', filter: ['==', ['geometry-type'], 'Polygon'], paint: {'fill-color': '#ff5a1f', 'fill-opacity': 0.12}});
-  map.addLayer({id: 'lasso-line', type: 'line', source: 'lasso', filter: ['==', ['geometry-type'], 'LineString'], paint: {'line-color': '#ff5a1f', 'line-width': 2}});
+    paint: {'fill-extrusion-color': COL.acc, 'fill-extrusion-opacity': 0.55,
+            'fill-extrusion-height': ['+', ['get', 'b'], ['get', 'top']], 'fill-extrusion-base': ['+', ['get', 'b'], ['get', 'base']]}});
+  map.addLayer({id: 'cutline', type: 'line', source: 'cutline', paint: {'line-color': COL.acc, 'line-width': 1.5, 'line-dasharray': [3, 2]}});
+  map.addLayer({id: 'lasso-fill', type: 'fill', source: 'lasso', filter: ['==', ['geometry-type'], 'Polygon'], paint: {'fill-color': COL.acc, 'fill-opacity': 0.14}});
+  map.addLayer({id: 'lasso-line', type: 'line', source: 'lasso', filter: ['==', ['geometry-type'], 'LineString'], paint: {'line-color': COL.acc, 'line-width': 2}});
   map.addLayer({id: 'lasso-pts', type: 'circle', source: 'lasso', filter: ['==', ['geometry-type'], 'Point'],
-    paint: {'circle-radius': 4, 'circle-color': '#0d0e10', 'circle-stroke-color': '#ff5a1f', 'circle-stroke-width': 2}});
+    paint: {'circle-radius': 4, 'circle-color': '#0d0e10', 'circle-stroke-color': COL.acc, 'circle-stroke-width': 2}});
 
   map.on('click', 'bld', onBuildingClick);
   map.on('mouseenter', 'bld', () => {if (S.mode === 'idle') map.getCanvas().style.cursor = 'pointer';});
   map.on('mouseleave', 'bld', () => {if (S.mode === 'idle') map.getCanvas().style.cursor = '';});
   updateSunUI();
-  setTimeout(() => flyAndLoad(...PRESETS[0].slice(1), PRESETS[0][0]), RM ? 0 : 600);
+  setTimeout(() => flyAndLoad(PRESETS[0][1], PRESETS[0][2], PRESETS[0][0]), RM ? 0 : 600);
 });
 
-/* ---------- UI-Helfer ---------- */
+/* ---------- UI helpers ---------- */
 let toastT;
 function toast(msg, spin = false, ms = 0){
   const t = $('#toast'); t.hidden = false; t.textContent = '';
@@ -314,12 +332,11 @@ function toast(msg, spin = false, ms = 0){
 }
 const untoast = () => {$('#toast').hidden = true;};
 function hint(){
-  const h = {
-    idle: 'Ziehen: verschieben · <kbd>Rechtsklick</kbd> ziehen: neigen und drehen · Gebäude anklicken für Details',
-    cut: 'Punkte setzen · <kbd>Enter</kbd> oder Doppelklick schließt · <kbd>Esc</kbd> bricht ab',
-    place: 'Klicken zum Einsetzen · <kbd>Q</kbd> <kbd>E</kbd> drehen · <kbd>Esc</kbd> bricht ab'
+  $('#hint').innerHTML = {
+    idle: 'Drag to pan · <kbd>Right-drag</kbd> to tilt and rotate · click a building for details',
+    cut: 'Click to add points · <kbd>Enter</kbd> or double-click to close · <kbd>Esc</kbd> to cancel',
+    place: 'Click to place · <kbd>Q</kbd> <kbd>E</kbd> rotate · <kbd>Esc</kbd> to cancel'
   }[S.mode];
-  $('#hint').innerHTML = h;
 }
 function syncUI(){
   $('#bCut').disabled = !S.plate || S.busy;
@@ -327,16 +344,16 @@ function syncUI(){
   $('#bUndo').disabled = !S.undo.length;
   $('#bCut').classList.toggle('active', S.mode === 'cut');
   $('#bPlace').classList.toggle('active', S.mode === 'place');
-  $('#bPlace').textContent = S.mode === 'place' ? 'Abbrechen' : 'Einsetzen';
-  $('#bCut').textContent = S.mode === 'cut' ? 'Abbrechen' : 'Lasso';
+  $('#bPlace').textContent = S.mode === 'place' ? 'Cancel' : 'Place';
+  $('#bCut').textContent = S.mode === 'cut' ? 'Cancel' : 'Lasso';
   $('#s1').className = 'step ' + (S.plate ? 'done' : 'on');
   $('#s2').className = 'step ' + (S.clip ? 'done' : S.plate ? 'on' : '');
   $('#s3').className = 'step ' + (S.cmp ? 'done' : S.clip ? 'on' : '');
   if (S.plate){
-    const est = S.plate.b.filter(b => b.src === 'est').length;
-    $('#plateInfo').textContent = `${S.plate.name} · ${nf(S.plate.b.length)} Gebäude · ${nf(est / Math.max(1, S.plate.b.length) * 100)} % Höhen geschätzt`;
+    const P = S.plate;
+    $('#plateInfo').textContent = `${P.name} · ${nf(P.b.length)} buildings · ${nf(P.t.length)} trees · ${nf(P.s.reduce((a, s) => a + Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), 0) / 1000, 1)} km streets`;
   }
-  if (S.clip) $('#cutInfo').textContent = `Im Zwischenspeicher: ${nf(S.clip.b.length)} Gebäude aus ${S.clip.name}.`;
+  if (S.clip) $('#cutInfo').textContent = `On the clipboard: ${nf(S.clip.b.length)} buildings, ${nf(S.clip.t.length)} trees from ${S.clip.name}.`;
   map.doubleClickZoom[S.mode === 'cut' ? 'disable' : 'enable']();
   map.getCanvas().style.cursor = S.mode === 'idle' ? '' : 'crosshair';
   hint();
@@ -348,69 +365,170 @@ function setMode(m){
   syncUI();
 }
 
-/* ---------- Modellplatte ---------- */
-// Gebäude kommen aus den Vektorkacheln der Basiskarte. Es gibt keine Abfrage an fremde Server mehr.
-const waitIdle = () => new Promise(res => {
-  if (map.loaded() && !map.isMoving()) res(); else map.once('idle', res);
-});
-function tileBuildings(o){
-  const half = SIDE / 2, seen = new Set(), out = [];
+/* ---------- model board from the vector tiles ---------- */
+const waitIdle = () => new Promise(res => {if (map.loaded() && !map.isMoving()) res(); else map.once('idle', res);});
+function rings(g){
+  if (!g) return [];
+  if (g.type === 'Polygon') return [g.coordinates[0]];
+  if (g.type === 'MultiPolygon') return g.coordinates.map(p => p[0]);
+  return [];
+}
+function lines(g){
+  if (!g) return [];
+  if (g.type === 'LineString') return [g.coordinates];
+  if (g.type === 'MultiLineString') return g.coordinates;
+  return [];
+}
+function readBuildings(o){
+  const seen = new Set(), out = [];
   for (const f of map.querySourceFeatures('omt', {sourceLayer: 'building'})){
-    const g = f.geometry;
-    if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) continue;
-    const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
-    const rh = Number(f.properties.render_height);
-    for (const rings of polys){
-      const ring = rings[0].map(([lon, lat]) => toLocal(lon, lat, o));
+    const rh = Number(f.properties.render_height), rmin = Number(f.properties.render_min_height) || 0;
+    for (const r of rings(f.geometry)){
+      const ring = r.map(([lon, lat]) => toLocal(lon, lat, o));
       if (ring.length < 4) continue;
       const c = centroid(ring);
-      if (Math.abs(c[0]) > half || Math.abs(c[1]) > half) continue;
+      if (!inBoard(c)) continue;
       const key = c[0].toFixed(1) + ':' + c[1].toFixed(1) + ':' + polyArea(ring).toFixed(0);
       if (seen.has(key)) continue; seen.add(key);
       const hasH = rh > 0, h = hasH ? Math.min(rh, 600) : 9;
-      out.push({ring, id: '', type: f.properties.class || 'building', h, src: hasH ? 'height' : 'est', lv: Math.max(1, Math.round(h / 3.2))});
+      out.push({ring, h, base: Math.min(rmin, h - 1), src: hasH ? 'height' : 'est', lv: Math.max(1, Math.round((h - rmin) / 3.2))});
+    }
+  }
+  return out;
+}
+function readStreets(o){
+  const seen = new Set(), out = [], STEP = 20;
+  for (const f of map.querySourceFeatures('omt', {sourceLayer: 'transportation'})){
+    const p = f.properties;
+    if (p.brunnel === 'tunnel' || !(p.class in SW)) continue;
+    const w = SW[p.class] * (p.class === 'path' || p.class === 'track' ? 1 : (p.ramp ? 0.7 : 1));
+    for (const ln of lines(f.geometry)){
+      for (let i = 0; i < ln.length - 1; i++){
+        const a = toLocal(ln[i][0], ln[i][1], o), b = toLocal(ln[i+1][0], ln[i+1][1], o);
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.5) continue;
+        const n = Math.ceil(L / STEP);
+        for (let k = 0; k < n; k++){
+          const p0 = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n];
+          const p1 = [a[0] + (b[0] - a[0]) * (k + 1) / n, a[1] + (b[1] - a[1]) * (k + 1) / n];
+          const mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
+          if (!inBoard(mid)) continue;
+          const key = [p0, p1].map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).sort().join('|');
+          if (seen.has(key)) continue; seen.add(key);
+          out.push({a: p0, b: p1, w, cls: p.class});
+        }
+      }
+    }
+  }
+  return out;
+}
+function readSurfaces(o){
+  const out = [], half = SIDE / 2, seen = new Set();
+  const add = (layer, kindOf) => {
+    for (const f of map.querySourceFeatures('omt', {sourceLayer: layer})){
+      const kind = kindOf(f.properties); if (!kind) continue;
+      for (const r of rings(f.geometry)){
+        const loc = r.slice(0, -1).map(([lon, lat]) => toLocal(lon, lat, o));
+        const cl = clipSq(loc, half); if (cl.length < 3) continue;
+        const ring = close(cl), key = layer + centroid(ring).map(v => v.toFixed(0)).join(',') + polyArea(ring).toFixed(0);
+        if (seen.has(key)) continue; seen.add(key);
+        out.push({ring, kind: kind.k, sub: kind.sub});
+      }
+    }
+  };
+  add('water', () => ({k: 'water'}));
+  add('landcover', p => (p.class === 'wood' || p.class === 'grass') ? {k: 'green', sub: p.subclass || p.class} : null);
+  add('landuse', p => p.class === 'cemetery' ? {k: 'green', sub: 'cemetery'} : null);
+  return out;
+}
+function plantTrees(surf, bld){
+  // grid index of building footprints, so trees do not grow inside buildings
+  const CELL = 25, idx = new Map();
+  for (const b of bld){
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of b.ring){x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);}
+    b.bb = [x0, y0, x1, y1];
+    for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++)
+      for (let cy = Math.floor(y0 / CELL); cy <= Math.floor(y1 / CELL); cy++){const k = cx + ':' + cy; if (!idx.has(k)) idx.set(k, []); idx.get(k).push(b);}
+  }
+  const blocked = p => (idx.get(Math.floor(p[0] / CELL) + ':' + Math.floor(p[1] / CELL)) || [])
+    .some(b => p[0] >= b.bb[0] - 2 && p[0] <= b.bb[2] + 2 && p[1] >= b.bb[1] - 2 && p[1] <= b.bb[3] + 2 && pip(p, b.ring));
+  const out = [], taken = new Set();
+  for (const s of surf){
+    if (s.kind !== 'green') continue;
+    const sp = TREE_SP[s.sub]; if (!sp) continue;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of s.ring){x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);}
+    for (let gx = Math.floor(x0 / sp); gx * sp <= x1; gx++){
+      for (let gy = Math.floor(y0 / sp); gy * sp <= y1; gy++){
+        const key = sp + ':' + gx + ':' + gy; if (taken.has(key)) continue;
+        const j1 = hash(gx, gy), j2 = hash(gy + 7.3, gx - 3.1);
+        const p = [(gx + 0.15 + 0.7 * j1) * sp, (gy + 0.15 + 0.7 * j2) * sp];
+        if (!inBoard(p, -1) || !pip(p, s.ring) || blocked(p)) continue;
+        taken.add(key);
+        const big = sp <= 7 ? 1.15 : 1;
+        out.push({p, r: (2.2 + 1.8 * j2) * big, h: (8 + 7 * j1) * big});
+        if (out.length > 9000) return out;
+      }
     }
   }
   return out;
 }
 async function placeName(lon, lat){
   try {
-    const r = await fetch(`${NOMINATIM}/reverse?format=jsonv2&zoom=14&accept-language=de&lat=${lat}&lon=${lon}`);
+    const r = await fetch(`${NOMINATIM}/reverse?format=jsonv2&zoom=14&accept-language=en&lat=${lat}&lon=${lon}`);
     const j = await r.json(), a = j.address || {};
-    return a.suburb || a.city_district || a.quarter || a.city || a.town || a.village || (j.display_name || 'Ort').split(',')[0];
-  } catch {return 'Ort';}
+    return a.suburb || a.city_district || a.quarter || a.city || a.town || a.village || (j.display_name || 'Site').split(',')[0];
+  } catch {return 'Site';}
 }
 async function loadPlate(lon, lat, name){
   if (S.busy) return;
-  S.busy = true; syncUI(); toast('Lade Gebäude aus der Basiskarte …', true);
+  S.busy = true; syncUI(); toast('Building the model from map data …', true);
   try {
     await waitIdle();
-    const o = {lon, lat}, b = tileBuildings(o);
+    const o = {lon, lat};
+    const b = readBuildings(o), s = readStreets(o), g = readSurfaces(o), t = plantTrees(g, b);
     const nm = name || await placeName(lon, lat);
-    S.plate = {o, b, name: nm}; S.undo = []; S.cmp = null;
+    S.plate = {o, b, s, g, t, name: nm}; S.undo = []; S.cmp = null;
     map.getSource('cutline').setData(EMPTY);
     const sq = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([x, y]) => toLL(x * SIDE / 2, y * SIDE / 2, o));
     map.getSource('plate').setData(fc([poly(sq)]));
     setGrow(0); renderPlate(); grow();
-    if (!b.length) toast('In den geladenen Kacheln liegen keine Gebäude. Etwas näher heranzoomen und erneut laden.', false, 6000);
-    else if (S.clip) toast('Zielort geladen. „Einsetzen“ erneut wählen und klicken.', false, 4000);
+    if (!b.length) toast('No buildings in the loaded tiles. Zoom in a little and load again.', false, 6000);
+    else if (S.clip && S.mode !== 'place') toast('Target loaded. Choose “Place” and click on the board.', false, 4000);
     else untoast();
   } catch (e){
-    console.error(e); toast('Gebäude konnten nicht geladen werden: ' + e.message, false, 6000);
+    console.error(e); toast('The model could not be built: ' + e.message, false, 6000);
   }
   S.busy = false; syncUI(); renderMetrics();
 }
 function renderPlate(){
   if (!S.plate) return;
-  const o = S.plate.o;
-  map.getSource('bld').setData(fc(S.plate.b.map((b, i) => ({type: 'Feature', id: i,
-    properties: {h: b.h, kind: b.kind || 'ctx', src: b.src, lv: b.lv, type: b.type, osm: b.id || '', from: b.from || ''},
-    geometry: {type: 'Polygon', coordinates: [b.ring.map(p => toLL(p[0], p[1], o))]}}))));
+  const P = S.plate, o = P.o, ll = r => r.map(p => toLL(p[0], p[1], o)), half = SIDE / 2;
+  const surf = [];
+  for (const g of P.g) surf.push(poly(ll(g.ring), {kind: g.kind, dz: g.kind === 'water' ? 0.03 : 0.05}));
+  if ($('#lStreets').checked) for (const s of P.s){
+    const q = clipSq(ribbon(s.a, s.b, s.w), half);
+    if (q.length > 2) surf.push(poly(ll(close(q)), {kind: s.kind === 'implant' ? 'street-implant' : 'street', dz: 0.08}));
+  }
+  map.getSource('surf').setData(fc(surf));
+  map.getSource('bld').setData(fc(P.b.map((b, i) => ({type: 'Feature', id: i,
+    properties: {top: b.h, h: b.h, kind: b.kind || 'ctx', src: b.src, lv: b.lv, from: b.from || ''},
+    geometry: {type: 'Polygon', coordinates: [ll(b.ring)]}}))));
+  const tf = [];
+  if ($('#lTrees').checked) for (const t of P.t){
+    const cb = t.h * 0.38, kind = t.kind || 'ctx';
+    tf.push(poly(ll(circle(t.p, 0.35, 4)), {part: 'trunk', base: 0, top: cb + 0.5, kind}));
+    tf.push(poly(ll(circle(t.p, t.r, 10)), {part: 'crown', base: cb, top: t.h, kind}));
+  }
+  map.getSource('trees').setData(fc(tf));
   updateShadows();
 }
 function setGrow(g){
   S.grow = g;
-  map.setPaintProperty('bld', 'fill-extrusion-height', ['+', PH, ['*', ['get', 'h'], g]]);
+  map.setPaintProperty('bld', 'fill-extrusion-height', ['+', PH, ['*', ['get', 'top'], g]]);
+  const [b, t] = grownH('base', 'top', g);
+  map.setPaintProperty('trees', 'fill-extrusion-base', b);
+  map.setPaintProperty('trees', 'fill-extrusion-height', t);
 }
 function grow(){
   if (RM){setGrow(1); updateShadows(); return;}
@@ -422,13 +540,12 @@ function grow(){
   requestAnimationFrame(f);
 }
 function flyAndLoad(lon, lat, name){
-  setMode('idle');
-  // Listener zuerst registrieren: bei sofortiger Bewegung (reduzierte Bewegung) feuert moveend schon während flyTo
+  if (S.mode !== 'place') setMode('idle');
   map.once('moveend', () => loadPlate(lon, lat, name));
   map.flyTo({center: [lon, lat], zoom: 16.1, pitch: 58, bearing: -28, duration: RM ? 0 : 5200, essential: true});
 }
 
-/* ---------- Sonne & Schatten ---------- */
+/* ---------- sun and shadows ---------- */
 function sunNow(){
   const o = S.plate ? S.plate.o : {lon: map.getCenter().lng, lat: map.getCenter().lat};
   const day = +$('#day').value, hour = +$('#hour').value;
@@ -437,12 +554,12 @@ function sunNow(){
 }
 function updateSunUI(){
   const day = +$('#day').value, hour = +$('#hour').value;
-  $('#dayV').textContent = new Date(Date.UTC(2026, 0, day)).toLocaleDateString('de-DE', {day: 'numeric', month: 'long', timeZone: 'UTC'});
-  $('#hourV').textContent = `${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')} Uhr`;
+  $('#dayV').textContent = new Date(Date.UTC(2026, 0, day)).toLocaleDateString(LOC, {day: 'numeric', month: 'short', timeZone: 'UTC'});
+  $('#hourV').textContent = `${String(Math.floor(hour)).padStart(2, '0')}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`;
   const s = sunNow(), alt = s.alt / D;
-  $('#sunInfo').textContent = alt > 0 ? `${nf(alt)}° hoch · aus ${nf(s.azN)}°` : 'unter dem Horizont';
+  $('#sunInfo').textContent = alt > 0 ? `alt ${nf(alt)}° · az ${nf(s.azN)}°` : 'below horizon';
   map.setLight({anchor: 'map', position: [1.15, s.azN, Math.max(5, Math.min(88, 90 - alt))],
-    color: alt > 8 ? '#fff3e4' : '#ffc89a', intensity: alt > 0 ? 0.32 + 0.3 * Math.min(1, alt / 45) : 0.12});
+    color: alt > 8 ? '#fff6ec' : '#ffd9b8', intensity: alt > 0 ? 0.32 + 0.3 * Math.min(1, alt / 45) : 0.12});
 }
 let shadowRaf = 0;
 function updateShadows(){
@@ -450,20 +567,22 @@ function updateShadows(){
   shadowRaf = requestAnimationFrame(() => {
     if (!S.plate || !map.getSource('shadow')) return;
     const s = sunNow();
-    if (s.alt <= 0.6 * D){map.getSource('shadow').setData(EMPTY); return;}
+    if (!$('#lShadows').checked || s.alt <= 0.6 * D){map.getSource('shadow').setData(EMPTY); return;}
     const k = 1 / Math.tan(s.alt), dx = -Math.sin(s.azN * D), dy = -Math.cos(s.azN * D), half = SIDE / 2, o = S.plate.o, feats = [];
-    for (const b of S.plate.b){
-      const L = Math.min(b.h * S.grow * k, 450), d = [dx * L, dy * L];
-      const r = b.ring.slice(0, -1);
+    const cast = (r, h) => {
+      const L = Math.min(h * S.grow * k, 450), d = [dx * L, dy * L];
       const sh = clipSq(hull(r.concat(r.map(p => [p[0] + d[0], p[1] + d[1]]))), half);
       if (sh.length > 2) feats.push(poly(close(sh).map(p => toLL(p[0], p[1], o))));
-    }
+    };
+    for (const b of S.plate.b) cast(b.ring.slice(0, -1), b.h);
+    if ($('#lTrees').checked) for (const t of S.plate.t) cast(circle(t.p, t.r * 0.9, 6).slice(0, -1), t.h * 0.85);
     map.getSource('shadow').setData(fc(feats));
   });
 }
 for (const id of ['day', 'hour']) $('#' + id).addEventListener('input', () => {updateSunUI(); updateShadows();});
+for (const id of ['lStreets', 'lTrees', 'lShadows']) $('#' + id).addEventListener('change', renderPlate);
 
-/* ---------- Lasso ---------- */
+/* ---------- lasso ---------- */
 function drawLasso(){
   const src = map.getSource('lasso'); if (!src) return;
   const pts = S.lasso, f = pts.map(p => ({type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: p}}));
@@ -480,68 +599,72 @@ function addLassoPt(e){
   }
   pts.push([e.lngLat.lng, e.lngLat.lat]); drawLasso();
 }
+const midOf = s => [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2];
+function select(P, ring){
+  return {b: P.b.filter(b => pip(centroid(b.ring), ring)), s: P.s.filter(s => pip(midOf(s), ring)), t: P.t.filter(t => pip(t.p, ring))};
+}
 function closeLasso(){
   const px = S.lasso.map(p => map.project(p)), pts = [];
   S.lasso.forEach((p, i) => {if (!i || Math.hypot(px[i].x - px[i-1].x, px[i].y - px[i-1].y) > 4) pts.push(p);});
-  if (pts.length < 3){toast('Mindestens drei Punkte setzen.', false, 2500); return;}
-  const o = S.plate.o, ring = close(pts.map(p => toLocal(p[0], p[1], o)));
-  const sel = S.plate.b.filter(b => pip(centroid(b.ring), ring));
-  if (!sel.length){toast('Im Lasso liegen keine Gebäude dieser Platte.', false, 3000); return;}
+  if (pts.length < 3){toast('Set at least three points.', false, 2500); return;}
+  const P = S.plate, ring = close(pts.map(p => toLocal(p[0], p[1], P.o)));
+  const sel = select(P, ring);
+  if (!sel.b.length && !sel.t.length && !sel.s.length){toast('The lasso holds nothing from this board.', false, 3000); return;}
   const c = centroid(ring), sh = p => [p[0] - c[0], p[1] - c[1]];
-  for (const b of S.plate.b) if (b.kind === 'cut') b.kind = undefined;
-  sel.forEach(b => {if (b.kind !== 'implant') b.kind = 'cut';});
-  S.clip = {name: S.plate.name, poly: ring.map(sh), b: sel.map(b => ({...b, kind: undefined, ring: b.ring.map(sh)})), m: metrics(sel, polyArea(ring))};
+  for (const b of P.b) if (b.kind === 'cut') b.kind = undefined;
+  sel.b.forEach(b => {if (b.kind !== 'implant') b.kind = 'cut';});
+  S.clip = {name: P.name, poly: ring.map(sh),
+    b: sel.b.map(b => ({...b, kind: undefined, ring: b.ring.map(sh)})),
+    s: sel.s.map(s => ({...s, kind: undefined, a: sh(s.a), b: sh(s.b)})),
+    t: sel.t.map(t => ({...t, kind: undefined, p: sh(t.p)})),
+    m: metrics(sel, polyArea(ring))};
   S.cmp = null;
   map.getSource('cutline').setData(fc([{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: close(pts)}}]));
   setMode('idle'); renderPlate(); renderMetrics();
-  toast(`${nf(sel.length)} Gebäude ausgeschnitten. Jetzt zum Zielort fliegen.`, false, 3500);
+  toast(`${nf(sel.b.length)} buildings, ${nf(sel.t.length)} trees cut. Now fly to the target site.`, false, 3500);
 }
 
-/* ---------- Einsetzen ---------- */
-function transformed(center){
-  const th = S.rot * D, t = [0, 0];
-  const o = {lon: center.lng, lat: center.lat};
-  return {o, poly: S.clip.poly.map(p => xf(p, th, t)), b: S.clip.b.map(b => ({...b, ring: b.ring.map(p => xf(p, th, t))}))};
+/* ---------- place ---------- */
+function moved(th, t){
+  const C = S.clip, f = p => xf(p, th, t);
+  return {poly: C.poly.map(f), b: C.b.map(b => ({...b, ring: b.ring.map(f)})), s: C.s.map(s => ({...s, a: f(s.a), b: f(s.b)})), t: C.t.map(x => ({...x, p: f(x.p)}))};
 }
 let ghostRaf = 0;
 function drawGhost(){
   cancelAnimationFrame(ghostRaf);
   ghostRaf = requestAnimationFrame(() => {
     if (S.mode !== 'place' || !S.mouse || !S.clip) return;
-    const g = transformed(S.mouse);
-    const onPlate = S.plate && (() => {const p = toLocal(S.mouse.lng, S.mouse.lat, S.plate.o); return Math.abs(p[0]) < SIDE / 2 && Math.abs(p[1]) < SIDE / 2;})();
-    const base = onPlate ? PH : 0;
-    map.getSource('ghost').setData(fc(g.b.map(b => poly(b.ring.map(p => toLL(p[0], p[1], g.o)), {h: b.h, b: base}))));
+    const o = {lon: S.mouse.lng, lat: S.mouse.lat}, g = moved(S.rot * D, [0, 0]);
+    const onBoard = S.plate && inBoard(toLocal(o.lon, o.lat, S.plate.o));
+    const base = onBoard ? PH : 0, ll = r => r.map(p => toLL(p[0], p[1], o));
+    const feats = g.b.map(b => poly(ll(b.ring), {base: 0, top: b.h, b: base}));
+    for (const t of g.t) feats.push(poly(ll(circle(t.p, t.r, 8)), {base: t.h * 0.38, top: t.h, b: base}));
+    map.getSource('ghost').setData(fc(feats));
   });
 }
-async function placeAt(ll){
-  let inside = false;
-  if (S.plate){const p = toLocal(ll.lng, ll.lat, S.plate.o); inside = Math.abs(p[0]) < SIDE / 2 && Math.abs(p[1]) < SIDE / 2;}
-  if (!inside){
-    map.getSource('ghost').setData(EMPTY);
-    flyAndLoad(ll.lng, ll.lat);
-    return;
-  }
-  const o = S.plate.o, t = toLocal(ll.lng, ll.lat, o), th = S.rot * D;
-  const pr = S.clip.poly.map(p => xf(p, th, t));
-  const removed = S.plate.b.filter(b => pip(centroid(b.ring), pr));
-  const area = polyArea(pr);
-  const imp = S.clip.b.map(b => ({...b, kind: 'implant', from: S.clip.name, ring: b.ring.map(p => xf(p, th, t))}));
-  S.undo.push({b: S.plate.b, cmp: S.cmp});
-  S.plate.b = S.plate.b.filter(b => !removed.includes(b)).concat(imp);
-  S.cmp = {before: metrics(removed, area), after: metrics(imp, area), from: S.clip.name, to: S.plate.name};
+function placeAt(ll){
+  const inside = S.plate && inBoard(toLocal(ll.lng, ll.lat, S.plate.o));
+  if (!inside){map.getSource('ghost').setData(EMPTY); flyAndLoad(ll.lng, ll.lat); return;}
+  const P = S.plate, t = toLocal(ll.lng, ll.lat, P.o), g = moved(S.rot * D, t);
+  const gone = select(P, g.poly), area = polyArea(g.poly);
+  const tag = x => ({...x, kind: 'implant', from: S.clip.name});
+  S.undo.push({b: P.b, s: P.s, t: P.t, cmp: S.cmp});
+  P.b = P.b.filter(x => !gone.b.includes(x)).concat(g.b.map(tag));
+  P.s = P.s.filter(x => !gone.s.includes(x)).concat(g.s.map(tag));
+  P.t = P.t.filter(x => !gone.t.includes(x)).concat(g.t.map(tag));
+  S.cmp = {before: metrics(gone, area), after: metrics(g, area), from: S.clip.name, to: P.name};
   setMode('idle'); renderPlate(); renderMetrics();
 }
 function undo(){
   const u = S.undo.pop(); if (!u) return;
-  S.plate.b = u.b; S.cmp = u.cmp; renderPlate(); renderMetrics(); syncUI();
+  Object.assign(S.plate, {b: u.b, s: u.s, t: u.t}); S.cmp = u.cmp; renderPlate(); renderMetrics(); syncUI();
 }
 
-/* ---------- Kennzahlen ---------- */
+/* ---------- metrics panel ---------- */
 function rows(list){
   return list.map(([l, a, b, f, max]) => {
     const va = f(a), vb = b == null ? '' : f(b);
-    const bar = max ? `<div class="bar"><i style="width:${Math.min(100, a / max * 100)}%"></i>${b == null ? '' : `<s style="width:${Math.min(100, b / max * 100)}%"></s>`}</div>` : '';
+    const bar = max ? `<div class="bar"><i style="width:${Math.min(100, a / max * 100)}%"></i>${b == null ? '' : `<s style="width:${Math.min(100, b / max * 100)}%;height:2px;top:auto"></s>`}</div>` : '';
     return `<span class="l">${l}</span><span class="v">${b == null ? '' : va}</span><span class="v ${b == null ? '' : 'a'}">${b == null ? va : vb}</span>${bar}`;
   }).join('');
 }
@@ -549,46 +672,47 @@ function esc(s){return String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 function renderMetrics(){
   const el = $('#metrics');
   if (!S.clip && !S.cmp){el.hidden = true; return;}
-  const pct = v => nf(v * 100) + ' %', dec = v => nf(v, 2), m2 = v => nf(v) + ' m²', m = v => nf(v, 1) + ' m', n = v => nf(v);
+  const pct = v => nf(v * 100) + ' %', dec = v => nf(v, 2), m2 = v => nf(v) + ' m²', m = v => nf(v, 1) + ' m', n = v => nf(v), km = v => nf(v) + ' m';
   let h = '';
   if (S.cmp){
-    const {before: a, after: b} = S.cmp;
-    const mx = (x, y) => Math.max(x, y) * 1.15 || 1;
-    h += `<div class="card"><h2>Am Zielort: ${esc(S.cmp.to)}</h2><p>Bestand gegen Gewebe aus <em style="color:var(--acc);font-style:normal">${esc(S.cmp.from)}</em> auf ${nf(a.area / 1e4, 2)} ha</p>
-      <div class="m"><span></span><span class="hd">Bestand</span><span class="hd">Implantat</span>${rows([
-        ['Überbauungsgrad (≈ GRZ)', a.grz, b.grz, pct, mx(a.grz, b.grz)],
-        ['Dichte (≈ GFZ)', a.gfz, b.gfz, dec, mx(a.gfz, b.gfz)],
-        ['Gebäude', a.n, b.n, n, mx(a.n, b.n)],
-        ['Ø Grundfläche', a.mfp, b.mfp, m2, mx(a.mfp, b.mfp)],
-        ['Ø Höhe', a.mh, b.mh, m, mx(a.mh, b.mh)]])}</div></div>`;
+    const {before: a, after: b} = S.cmp, mx = (x, y) => Math.max(x, y) * 1.15 || 1;
+    h += `<div class="card"><h2>At the target: ${esc(S.cmp.to)}</h2><p>Existing fabric against the implant from <em style="color:var(--acc2);font-style:normal">${esc(S.cmp.from)}</em> on ${nf(a.ha, 2)} ha</p>
+      <div class="m"><span></span><span class="hd">existing</span><span class="hd">implant</span>${rows([
+        ['Site coverage', a.grz, b.grz, pct, mx(a.grz, b.grz)],
+        ['Floor area ratio', a.gfz, b.gfz, dec, mx(a.gfz, b.gfz)],
+        ['Buildings', a.n, b.n, n, mx(a.n, b.n)],
+        ['Avg footprint', a.mfp, b.mfp, m2, mx(a.mfp, b.mfp)],
+        ['Avg height', a.mh, b.mh, m, mx(a.mh, b.mh)],
+        ['Street length', a.sl, b.sl, km, mx(a.sl, b.sl)],
+        ['Trees', a.trees, b.trees, n, mx(a.trees, b.trees)]])}</div></div>`;
   }
   if (S.clip){
     const c = S.clip.m;
-    h += `<div class="card"><h2>Ausschnitt: <em>${esc(S.clip.name)}</em></h2><p>${nf(c.area / 1e4, 2)} ha · ${nf(c.est * 100)} % der Höhen geschätzt</p>
+    h += `<div class="card"><h2>Cut from <em>${esc(S.clip.name)}</em></h2><p>${nf(c.ha, 2)} ha · ${nf(c.est * 100)} % of heights estimated</p>
       <div class="m">${rows([
-        ['Überbauungsgrad (≈ GRZ)', c.grz, null, pct, 1],
-        ['Dichte (≈ GFZ)', c.gfz, null, dec, Math.max(4, c.gfz)],
-        ['Gebäude', c.n, null, n, 0],
-        ['Ø Grundfläche', c.mfp, null, m2, 0],
-        ['Ø Höhe', c.mh, null, m, 0]])}</div></div>`;
+        ['Site coverage', c.grz, null, pct, 1],
+        ['Floor area ratio', c.gfz, null, dec, Math.max(4, c.gfz)],
+        ['Buildings', c.n, null, n, 0],
+        ['Avg footprint', c.mfp, null, m2, 0],
+        ['Avg height', c.mh, null, m, 0],
+        ['Street length', c.sl, null, km, 0],
+        ['Trees', c.trees, null, n, 0]])}</div></div>`;
   }
   el.innerHTML = h; el.hidden = false;
 }
 
-/* ---------- Gebäude-Info ---------- */
+/* ---------- building info ---------- */
 function onBuildingClick(e){
   if (S.mode !== 'idle' || !e.features.length) return;
   const p = e.features[0].properties, d = document.createElement('div');
-  const src = {height: 'aus height-Tag', levels: `aus ${p.lv} Geschossen`, est: `geschätzt (Typ ${p.type})`}[p.src];
-  const line = (t, strong) => {const x = document.createElement(strong ? 'b' : 'div'); x.textContent = t; d.append(x, document.createElement('br'));};
-  line(`${nf(+p.h, 1)} m hoch`, true);
-  line(src);
-  if (p.from) line(`eingesetzt aus ${p.from}`);
-  if (p.osm){const a = document.createElement('a'); a.href = 'https://www.openstreetmap.org/' + p.osm; a.textContent = 'In OSM ansehen'; a.target = '_blank'; a.rel = 'noopener'; a.style.color = '#ff5a1f'; d.append(a);}
+  const line = (t, strong) => {const x = document.createElement(strong ? 'b' : 'div'); x.textContent = t; d.append(x); if (strong) d.append(document.createElement('br'));};
+  line(`${nf(+p.h, 1)} m high`, true);
+  line(p.src === 'height' ? `from map data · approx. ${p.lv} storeys` : 'height estimated (no data)');
+  if (p.from) line(`placed from ${p.from}`);
   new maplibregl.Popup({closeButton: true, offset: 8}).setLngLat(e.lngLat).setDOMContent(d).addTo(map);
 }
 
-/* ---------- Ereignisse ---------- */
+/* ---------- events ---------- */
 map.on('click', e => {
   if (S.mode === 'cut') addLassoPt(e);
   else if (S.mode === 'place') placeAt(e.lngLat);
@@ -626,11 +750,12 @@ $('#q').addEventListener('input', e => {
   if (q.length < 3){ul.hidden = true; return;}
   qT = setTimeout(async () => {
     try {
-      const r = await fetch(`${NOMINATIM}/search?format=jsonv2&limit=5&accept-language=de&q=${encodeURIComponent(q)}`);
+      const r = await fetch(`${NOMINATIM}/search?format=jsonv2&limit=5&accept-language=en&q=${encodeURIComponent(q)}`);
       const js = await r.json(); ul.textContent = '';
       for (const x of js){
         const li = document.createElement('li'); li.tabIndex = 0; li.textContent = x.display_name;
-        const go = () => {ul.hidden = true; $('#q').value = x.name || x.display_name.split(',')[0]; flyAndLoad(+x.lon, +x.lat, x.name || x.display_name.split(',')[0]);};
+        const nm = x.name || x.display_name.split(',')[0];
+        const go = () => {ul.hidden = true; $('#q').value = nm; flyAndLoad(+x.lon, +x.lat, nm);};
         li.onclick = go; li.onkeydown = ev => {if (ev.key === 'Enter') go();};
         ul.append(li);
       }
@@ -645,15 +770,17 @@ function download(name, blobOrUrl){
   document.body.append(a); a.click(); a.remove();
 }
 $('#bPng').onclick = () => {
-  map.once('render', () => download('stadtgewebe.png', map.getCanvas().toDataURL('image/png')));
+  map.once('render', () => download('citymorpho.png', map.getCanvas().toDataURL('image/png')));
   map.triggerRepaint();
 };
 $('#bGeo').onclick = () => {
-  if (!S.plate){toast('Erst ein Modell laden.', false, 2500); return;}
-  const o = S.plate.o;
-  const g = fc(S.plate.b.map(b => poly(close(b.ring.slice(0, -1)).map(p => toLL(p[0], p[1], o)),
-    {height: +b.h.toFixed(1), levels: b.lv, height_source: b.src, kind: b.kind === 'implant' ? 'implant' : 'bestand', from: b.from || null, osm: b.id || null})));
-  download('stadtgewebe.geojson', new Blob([JSON.stringify(g)], {type: 'application/geo+json'}));
+  if (!S.plate){toast('Load a model first.', false, 2500); return;}
+  const P = S.plate, o = P.o, ll = p => toLL(p[0], p[1], o), state = x => x.kind === 'implant' ? 'implant' : 'existing';
+  const f = [];
+  for (const b of P.b) f.push(poly(b.ring.map(ll), {layer: 'building', height: +b.h.toFixed(1), storeys: b.lv, height_source: b.src, state: state(b), from: b.from || null}));
+  for (const s of P.s) f.push({type: 'Feature', properties: {layer: 'street', class: s.cls, width: s.w, state: state(s)}, geometry: {type: 'LineString', coordinates: [ll(s.a), ll(s.b)]}});
+  for (const t of P.t) f.push({type: 'Feature', properties: {layer: 'tree', height: +t.h.toFixed(1), crown_radius: +t.r.toFixed(1), generated: true, state: state(t)}, geometry: {type: 'Point', coordinates: ll(t.p)}});
+  download('citymorpho.geojson', new Blob([JSON.stringify(fc(f))], {type: 'application/geo+json'}));
 };
 
 hint(); syncUI();
